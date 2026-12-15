@@ -95,7 +95,6 @@ footer{bottom:max(2%,env(safe-area-inset-bottom));height:13%;left:2.5%;right:2.5
 .slot.selected{box-shadow:inset 0 0 0 .23em #f8678a;background:#ffdfeb}
 #switch{width:23%;height:90%;font-size:1.36em;gap:.38em}
 #switch.blue{background:linear-gradient(#75d6ff,#418ee9);text-shadow:0 .08em #165eae;box-shadow:0 .16em #2466ad,var(--lift)}
-#cabin{top:19%;bottom:24%;width:100%;gap:1.1%;align-items:end}
 .pax{width:21%;height:100%;flex-direction:column;justify-content:flex-end;gap:1.3em}
 .pax .cat{width:100%;height:65%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 .66em .4em #10376b66)}
 .pax .order{font-size:1.12em;min-width:6em;padding-left:.85em}
@@ -282,81 +281,64 @@ footer{bottom:max(2%,var(--safeB))}
 @media(min-aspect-ratio: 19/10){#home h1{width:76vh;top:31%}#home .startBox{top:55%}}
 #remind{top:11.6%;pointer-events:none}
 #remind .label{font-size:.79em;padding:.32em .8em}
-#play.out #tip{top:12%;bottom:auto;font-size:.86em;padding:.45em 1.22em}
-#play.out:has(#remind:not(:empty)) #tip{top:18.9%;font-size:.73em}
-#play.out:has(.pax.pending) #tip,#play.out:has(#trolley.pressing) #tip{visibility:hidden}
 #play.out ~ #toast{bottom:auto;top:19.7%;font-size:.82em}
 .slot.pending{opacity:.57}
-/* Keep every seat front-facing and anchor the wheels to the blue carpet. */
-#cabin{inset:0;width:100%;display:block;pointer-events:none}
-#cabin .pax{position:absolute;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:0;margin:0;pointer-events:auto;width:41%;height:33%;bottom:17.5%}
-#cabin .pax[data-row=far]{height:26%;bottom:52%;width:36%}
-#cabin .pax[data-side=left]{right:60%}
-#cabin .pax[data-side=right]{left:60%;flex-direction:row-reverse}
-#cabin .pax[data-row=far][data-side=left]{right:56.5%}
-#cabin .pax[data-row=far][data-side=right]{left:56.5%}
-#cabin .pax .cat{height:100%;max-height:none;flex:0 0 50%;width:50%;object-position:center bottom;filter:drop-shadow(0 .38em .2em #14346766)}
-#cabin .pax[data-row=far] .cat{flex-basis:45%;width:45%}
-#cabin .pax .order{font-size:.99em;flex-shrink:0;padding:.3em .65em .58em .55em;min-width:5.5em;margin:0 .42em 12%;z-index:1}
-#cabin .pax.triple .order{font-size:.82em}
-#cabin .pax[data-row=far] .order{font-size:.9em;margin-bottom:5%}
-#cabin .pax[data-row=far].triple .order{font-size:.82em}
-#cabin .pax .order:after{top:41%;left:99%;border-color:transparent;border-left-color:white}
-#cabin .pax[data-side=right] .order:after{left:auto;right:99%;border-color:transparent;border-right-color:white}
-#cabin .pax.match .cat,#cabin .pax.over .cat,#cabin .pax.aim .cat{filter:drop-shadow(0 0 .35em #ffed93) drop-shadow(0 0 .22em white)}
-#cabin .pax.near.wait .order{box-shadow:0 .18em #f4ac2d,0 0 0 .13em #ffce66,var(--lift)}
-#cabin .pax.aim .order,#cabin .pax.over .order{background:#fff6bb;box-shadow:0 0 0 .19em #ff9b38,0 0 1em #ffeda8}
-#cabin .pax.pending:before{content:'送餐中 ×' attr(data-pending);position:absolute;z-index:1;bottom:9%;right:14%;background:#2876d6;color:white;font-size:.78em;border-radius:9em;padding:.25em .7em;border:2px solid white}
-#cabin .pax.pending[data-side=right]:before{right:auto;left:14%}
-.pax[data-side=right] .heart{right:auto;left:12%}
 .handover{position:absolute;z-index:5;pointer-events:none;filter:drop-shadow(0 .2em .16em #35316580)}
-#aisle{position:absolute;top:40%;height:29%;width:18%;left:41%;pointer-events:none}
-.stop{position:absolute;left:50%;transform:translate(-50%,-50%);width:3.2em;height:1.5em;background:#89dcff33;border:.14em solid #effbffac;border-radius:50%;box-shadow:0 0 .5em #8fe5ff99,inset 0 0 .6em #8fe5ff55}
-.stop:before,.stop:after{content:'';position:absolute;height:.58em;width:.58em;left:50%;top:10%;border-left:.18em solid #fff;border-top:.18em solid #fff;transform:translate(-50%,-50%) rotate(45deg);filter:drop-shadow(0 .14em .1em #2b5189)}
-.stop:after{top:-45%;opacity:.72}
-.farStop{top:19%;font-size:.85em}
-.nearStop{top:117%;transform:translate(-50%,-50%) rotate(180deg)}
-#aisle[data-row=far] .farStop,#aisle[data-row=near] .nearStop{display:none}
-#trolley{position:absolute;left:50%;width:min(17.4vw,24vh);height:min(20.3vw,28vh);transform:translate(-50%,-50%) scale(var(--size,1));pointer-events:auto;cursor:grab;transition:none;filter:drop-shadow(0 .22em .2em #17377366);touch-action:none;z-index:2}
 #trolley.pressing{cursor:grabbing;filter:drop-shadow(0 0 .4em #ffe897)}
 #trolley>img{height:100%;width:100%;object-fit:contain}
 #cargo{position:absolute;top:1%;height:30%;width:80%;display:flex;align-items:flex-end;justify-content:center}
 #cargo img{height:100%;max-width:33%;object-fit:contain;filter:drop-shadow(0 .1em .06em #833c4666)}
 #cargo b{position:absolute;left:91%;bottom:38%;background:#28519b;color:white;border:.1em solid white;border-radius:2em;padding:.12em .45em;font-size:.82em}
-@media(max-height:510px){#remind{top:12.2%}#cabin .pax[data-row=near]{bottom:max(17.5%,calc(13.3% + var(--safeB)))}}
-@media(min-aspect-ratio: 17/10){#cabin .pax[data-row=near] .cat{flex-basis:46%;width:46%}#cabin .pax[data-row=far] .cat{flex-basis:39%;width:39%}}
 
-/* Shared depth layers for seats, passengers, meals and trolley */
+/* Three rows move as one layer. The trolley stays on the centre line. */
 #play{isolation:isolate}
-#play header,#play footer,#play #remind,#play.out #tip{z-index:1100}
-#cabin{background:linear-gradient(#ffe4ed22 22%,#cee2ff33 34%,transparent 62%)}
-#cabin:before{content:'';position:absolute;inset:0;background:linear-gradient(#b5ccff,#557fd2 57%,#274889);clip-path:polygon(47% 33%,53% 33%,64% 100%,36% 100%)}
-#cabin:after{content:'';position:absolute;inset:0;background:#fff2bd;clip-path:polygon(47% 33%,47.2% 33%,36.5% 100%,36% 100%,47% 33%,53% 33%,64% 100%,63.5% 100%,52.8% 33%,47% 33%)}
-.seat,#play #cabin .pax{
- position:absolute;transform:translate(-50%,-100%);bottom:auto;right:auto;
- width:max(44px,calc(15vw * var(--s)));height:max(44px,calc(22vh * var(--s)));
- opacity:calc(.78 + var(--s)*.27)
-}
-.seat{background:url(art/seat.svg) center bottom / contain no-repeat;filter:drop-shadow(0 .25em .16em #16357066)}
-#play #cabin .pax .cat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#play #cabin .pax .order{position:absolute;right:100%;margin:0;bottom:28%;font-size:clamp(13px,calc(2.1vw * var(--s)),18px);min-height:44px;white-space:nowrap}
-#play #cabin .pax[data-side=right] .order{right:auto;left:100%}
-#play #cabin .pax.done:after{content:'';position:absolute;bottom:8%;width:55%;height:14%;border-radius:50%;background:radial-gradient(ellipse,#d8e9ff 46%,white 50%);box-shadow:0 2px #849bc3}
-#aisle{top:0;height:100%}
-#aisle .stop{display:none}
-#trolley{transform-origin:50% 100%;width:min(16vw,21vh);height:min(19vw,25vh);will-change:transform,top}
-#trolley>.chef{position:absolute;bottom:47%;height:74%;clip-path:inset(0 0 27%);z-index:-1}
-#cargo{top:8%}
-.secretGrid{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+#play header,#play footer,#play #remind{z-index:10}
+#play.out #tip{display:none}
+#play.out #remind{right:1%;width:61%;top:12%;justify-content:flex-end;font-size:.67em}
+#rows{position:absolute;left:1.2%;top:26%;display:flex;flex-direction:column;gap:4px;z-index:9}
+#play.out #rows{top:11.3%;flex-direction:row}
+#rows button{background:#fff9f3;color:#285197;border:2px solid white;box-shadow:0 3px #84abe1;border-radius:16px;font-weight:bold}
+#rows button.waiting{background:#ffe299}
+#rows button.collect{background:#ffc4da}
+#rows button.current{color:white;background:#2864c3}
+#rows button:disabled{display:none}
+#orders{gap:.65vw}
+#orders .order{font-size:1.26vw;min-width:0}
+#orders .order img{width:2.65vw;height:2.65vw}
+#cabin,#aisle{position:absolute;top:20%;height:63%;pointer-events:none}
+#cabin{display:block;width:98%;left:1%;overflow:hidden;border-radius:2em;background:linear-gradient(90deg,#e2edffb8,#ccdafaee 41%,#ffedbd 41.3%,#3158ab 41.6%,#5989df 50%,#3158ab 58.4%,#ffedbd 58.7%,#ccdafaee 59%,#e2edffb8);box-shadow:inset 0 0 0 3px #ffffffa6}
+#deck{position:absolute;top:33.333333%;height:33.333333%;width:100%;will-change:transform}
+.seatRow{position:absolute;width:100%;height:100%;display:grid;grid-template-columns:repeat(3,13.7%) 17.8% repeat(3,13.7%);border-bottom:1px solid #fff9}
+.seatRow.focused{background:#fff8bd4d;box-shadow:inset 0 2px #fff4b3,inset 0 -2px #fff4b3}
+.chair{position:relative}
+.chair:nth-child(4){grid-column:5}
+.chair:empty{background:url(art/seat.svg) center 90% / auto 72% no-repeat}
+#cabin .pax{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:auto;gap:0;justify-content:flex-end;padding-bottom:2%;border-radius:1em}
+#cabin .pax .cat{width:100%;height:72%;max-height:72%;filter:drop-shadow(0 3px 2px #16346155)}
+#cabin .pax .order{position:absolute;top:2%;font-size:clamp(11px,1.12vw,18px);min-width:0;padding:.15em .4em .45em;white-space:nowrap;gap:.12em}
+#cabin .order img{width:min(2.7vw,4vh);height:min(2.7vw,4vh)}
+#cabin .order span{font-size:1em}
+#cabin .order:after{border-width:.32em}
+#cabin .pax:is(.aim,.over){box-shadow:inset 0 0 0 5px #ff973b;background:#ffec93d9}
+#cabin .pax.match .order{background:#fff2ac}
+#cabin .pax.miss .cat{filter:grayscale(.9)}
+#cabin .pax.pending:before{content:'送餐中 ×' attr(data-pending);position:absolute;z-index:1;bottom:6%;white-space:nowrap;background:#2876d6;color:white;font-size:1.12vw;border-radius:9em;padding:.25em .7em;border:2px solid white}
+#cabin .pax.plate.pending:before{content:'收盘中'}
+.plateIcon{display:inline-block;width:2em;height:1.15em;border-radius:50%;background:radial-gradient(ellipse,#a6c7f0 25%,#e1f2ff 49%,#5984c6 51%,white 58%);box-shadow:0 2px #527bb1,0 3px 3px #12356155}
+.slot .plateIcon{width:75%;height:32%}
+#cargo .plateIcon{width:32%;height:44%}
+#aisle{width:16%;left:42%}
+.stop{display:none}
+#trolley{position:absolute;left:50%;transform:translate(-50%,-42%);width:min(14vw,16vh);height:min(16vw,18vh);pointer-events:auto;cursor:grab;transition:none;filter:drop-shadow(0 .22em .2em #17377366);touch-action:none}
+#trolley>.chef{position:absolute;bottom:61%;height:68%;z-index:-1}
+#cargo{top:6%}
+#dialog:has(.secretGrid){width:min(92vw,38em)}
+.secretGrid{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.secretGrid button{font-size:clamp(14px,1.65vw,22px);white-space:nowrap;padding:.45em .6em}
 button,#cart .slot{min-width:44px;min-height:44px}
-.seat{z-index:var(--layer)}
-#play #cabin .pax{transform:none;opacity:1;margin-left:min(-22px,calc(-7.5vw * var(--s)));margin-top:min(-44px,calc(-22vh * var(--s)))}
-#play #cabin .pax .cat,#play #cabin .pax.done:after{z-index:var(--layer)}
-#play #cabin .pax .order,#cabin .pax.pending:before,#cabin .heart{z-index:1030;pointer-events:auto}
-#play #cabin .pax .order{font-size:clamp(14px,calc(2vw * var(--s)),17px)}
-#trolley>.chef{bottom:40%;clip-path:inset(0 0 29% round 38% 38% 0 0)}
-/* Keep faces above the preceding headrest. */
-#play #cabin .seat.low{height:calc(16vh * var(--s));background-size:100% 100%}
-#play #cabin .pax:not([data-row="1"]){margin-top:min(-44px,calc(-24vh * var(--s)))}
 #backup{width:100%;height:7em;font:16px monospace;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;border-radius:12px;padding:12px;color:#20386b}
-.aisleLight{position:absolute;width:calc(.55vw * var(--s));height:calc(2.4vh * var(--s));border-radius:50%;transform:translate(-50%,-50%);background:#fffce2;box-shadow:0 0 .6em #ffe9a0}
+.galleyEnd{position:absolute;top:100%;height:100%;width:100%;display:flex;align-items:center;justify-content:space-around;gap:18%;font-size:1.45vw}
+.galleyEnd span{background:#ffffffbd;color:#245492;padding:.65em 1.4em;border-radius:2em;box-shadow:0 .16em #88b3df}
+#cabin .pax.plate .order{background:#fff4bf}
+#rows .waiting.current{box-shadow:inset 0 -4px #ffcb58}
+#rows .collect.current{box-shadow:inset 0 -4px #ff91bb}

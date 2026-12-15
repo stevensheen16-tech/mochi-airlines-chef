@@ -3,8 +3,10 @@ const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
 const icon=k=>'<svg aria-hidden="true"><use href="#'+k+'"/></svg>';
 const pic=(type,i,alt='',cls='')=>'<img draggable="false" class="'+cls+'" src="art/'+type+i+'.webp" alt="'+alt+'">';
 const names=['橙汁','草莓蛋糕','咖啡','可颂','煎蛋','煎蛋可颂','薯条','草莓芭菲','小笼包','抹茶拿铁','松饼','拉面'];
-const catNames=['糯米','大橘','芝麻','芋圆','花卷','雪球','橘宝','紫苏','可可','墨墨'];
-const food=(i,cls)=>pic('f',i,names[i],cls);
+const catNames=['糯米','大橘','芝麻','芋圆','花卷','雪球','橘宝','紫苏','可可','墨墨','斑斑','银铃','金宝','玳玳','汤圆','麦芽','探探','栗子'];
+const PLATE=-1;
+const plate='<span class="plateIcon" aria-label="空盘子"></span>';
+const food=(i,cls)=>i===PLATE?plate:pic('f',i,names[i],cls);
 const levels=[
  {name:'云端初体验',dest:'上海 → 东京',duration:110,patience:58,goal:5,stations:[0,1,3],waves:[[[0],[1],[3]],[[1,0],[3,0],[1,3]]]},
  {name:'午后咖啡香',dest:'东京 → 大阪',duration:120,patience:43,goal:7,stations:[0,1,2,3],waves:[[[2,3],[1,0],[2]],[[1,2],[3,0],[1,3]],[[0,1],[3,2],[2,0]]]},
@@ -421,10 +423,22 @@ const chapters=['初次起航','风味之旅','云端归途','海岛假日','南
 levels[0].waves[0][2].push(0);
 levels.forEach((l,index)=>{
  const tier=Math.floor(index/5);
- const count=l.waves.flat().length;
+ // Keep the original time budget. Fill missing seats using this flight's recipes.
+ l.originalCount=l.waves.flat().length;
  const work=l.waves.flat(2).reduce((t,i)=>t+(i===5?2.2:i===1?.7:1),0);
+ const seats=index<30?4:6;
+ l.waves.forEach((wave,row)=>{
+  const originals=wave.slice();
+  while(wave.length<seats){
+   const template=originals[(row+wave.length)%originals.length];
+   const pool=l.stations.filter(i=>i!==5);
+   wave.push(template.map((item,k)=>pool[(row+wave.length+k+item)%pool.length]))
+  }
+ });
+ const count=l.waves.flat().length;
  l.tier=tier;
- l.patience=[58,49,45,42,40,38,36,34,32,30,28,26][tier];
+ l.interval=[26,24,22,21,20,19,18,17,16,15,14,13][tier];
+ l.patience=[45,40,36,33,30,28,26,24,22,20,19,18][tier];
  l.duration=Math.max(index===0?90:0,Math.ceil(l.waves.length*4+work*[5.6,4.8,4.4,4.1,3.9,3.7,3.5,3.3,3.1,2.95,2.8,2.65][tier]));
  l.goal=Math.ceil(count*(.78+.013*tier));
 });
@@ -459,16 +473,17 @@ const upgrades=[
  {name:'猫爪收银机',symbol:'gold',cost:[100,165,245,335,450,570,720,900],benefit:n=>'每单收入 '+(10+n)+' 金币'}
 ];
 
+const factors=[.8,1,1.2,1.5];
 function readSave(data){
  const prior=data||{};
  const stars=levels.map((_,i)=>Math.max(0,Math.min(3,Math.floor(Number(prior.stars?.[i])||0))));
  const up=upgrades.map((u,i)=>Math.max(0,Math.min(u.cost.length,Math.floor(Number(prior.up?.[i])||0))));
  const bonus=typeof prior.coins==='number'?0:stars.reduce((total,n,i)=>{
   if(!n)return total;
-  const passengers=levels[i].waves.flat().length;
+  const passengers=levels[i].originalCount;
   return total+15*n+10*(n===3?passengers:n===2?passengers-1:levels[i].goal)
  },0);
- return {unlocked:prior.unlocked===true,calm:prior.calm===true,safe:prior.safe===true,
+ return {factor:factors.includes(prior.factor)?prior.factor:1,unlocked:prior.unlocked===true,calm:prior.calm===true,safe:prior.safe===true,
   current:Number.isInteger(prior.current)&&levels[prior.current]?prior.current:null,sound:prior.sound!==false,music:prior.music??(prior.sound!==false),stars,up,coins:Math.max(0,Math.floor(Number(prior.coins)||0))+bonus,bonus:bonus||prior.bonus||0}
 }
 let saved=readSave(),game=null,toastTimer;
@@ -512,6 +527,7 @@ function secretPanel(){
   '<div class="secretGrid">'+btn('secretCash','金币 +1000')+btn('secretBig','金币 +10000')+
   btn('secretAll',saved.unlocked?'已解锁全部 60 关':'解锁全部 60 关')+
   btn('secretMax','全部升级拉满')+
+  btn('secretMin','全部升级降级')+btn('secretFactor','难度倍率 ×'+saved.factor.toFixed(1))+
   btn('secretWin','第 '+(index+1)+' 关 · 三星通关')+
   btn('secretCalm','耐心不减 · '+(saved.calm?'开':'关'))+
   btn('secretSafe','食物不焦 · '+(saved.safe?'开':'关'))+
@@ -521,6 +537,8 @@ function secretAction(cmd){
  switch(cmd){
   case 'secretCash':saved.coins+=1000;break;
   case 'secretBig':saved.coins+=10000;break;
+  case 'secretMin':saved.up.fill(0);break;
+  case 'secretFactor':saved.factor=factors[(factors.indexOf(saved.factor)+1)%factors.length];break;
   case 'secretMax':saved.up=upgrades.map(u=>u.cost.length);break;
   case 'secretAll':saved.unlocked=true;break;
   case 'secretCalm':saved.calm=!saved.calm;break;
@@ -567,7 +585,7 @@ function restore(){
  saved=next;save();sound();home()
 }
 function help(){
- modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 4 份，单机升到 4 级、7 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>沿过道上下拖车，松手送一份。向左或右划，可指定该侧最近的乘客。直接点猫咪也能自动推车，连点可以连送。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary'),game?'pause':'home')
+ modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 4 份，单机升到 4 级、7 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>乘客按时入座。点排号查看订单或移动餐车。上下拖车，横划选猫，松手送给高亮的乘客。也可以直接点猫咪连送。</li><li>吃完需 8 秒，点空盘收取，每盘占一格、奖励 3 金币，回厨房自动卸盘。全送齐并收齐盘子才有三星。最后一排点餐结束后可在暂停里提前结算。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary'),game?'pause':'home')
 }
 function shop(page=shopPage){
  shopPage=page;
@@ -592,31 +610,48 @@ function pay(i){
  if(!price||price>saved.coins||game&&!game.over)return;
  saved.coins-=price;saved.up[i]++;shop();save();cue('reward')
 }
+function canLand(){
+ return game.people.length===game.total&&!game.people.some(p=>p.status==='wait')
+}
 function pause(){
  if(!game||game.over)return;
  cancelDrag();game.machines.forEach(m=>m.queued=false);game.paused=true;flightAudio.show('tray',true);
- modal('飞行暂停','<p>第 '+(game.index+1)+' 关 · '+game.level.name+'<br>'+game.level.dest+'　完成 '+game.level.goal+' 位乘客的订单过关</p><div class="actions">'+btn('resume','继续游戏','primary')+btn('help','玩法说明')+btn('screen',inFull()?'退出全屏':'全屏','action screenAction')+'</div><br><div class="actions">'+btn('retry','重新开始','action')+btn('home','返回首页','action')+'</div>','resume');viewport()
+ modal('飞行暂停','<p>第 '+(game.index+1)+' 关 · '+game.level.name+'<br>'+game.level.dest+'　完成 '+game.level.goal+' 位乘客的订单过关</p><div class="actions">'+btn('resume','继续游戏','primary')+btn('help','玩法说明')+btn('screen',inFull()?'退出全屏':'全屏','action screenAction')+'</div><br><div class="actions">'+btn('retry','重新开始','action')+(canLand()?btn('land','结束航班','action'):'')+btn('home','返回首页','action')+'</div>','resume');viewport()
 }
 function begin(index){
  saved.current=index;save();
  const base=levels[index];
- const level={...base,patience:base.patience+saved.up[17],duration:base.duration+base.waves.length*saved.up[18]};
- game={index,level,total:level.waves.flat().length,elapsed:0,started:false,paused:false,over:false,out:false,wave:0,served:0,tips:0,selected:-1,cart:Array(capacity()).fill(null),machines:cook.map(()=>({state:'idle',end:0,left:0})),jobs:[],depth:0,manual:false,side:null,last:performance.now()};
+ const level={...base,patience:(base.patience+saved.up[17])/saved.factor,interval:base.interval/saved.factor,duration:base.duration+base.waves.length*saved.up[18]};
+ game={index,level,total:level.waves.flat().length,elapsed:0,started:false,paused:false,over:false,out:false,wave:0,people:[],collected:0,orderRow:1,served:0,tips:0,selected:-1,cart:Array(capacity()).fill(null),machines:cook.map(()=>({state:'idle',end:0,left:0})),jobs:[],depth:0,manual:false,holdUntil:0,col:null,last:performance.now()};
  $('#home').hidden=$('#layer').hidden=true;$('#play').hidden=false;$('#toast').className='';
  $('#kitchen').className=level.stations.length>4?'full':'';
  $('#kitchen').innerHTML=level.stations.map(i=>btn('make'+i,pic('m',i,names[i])+'<div class="label"></div><div class="meter" hidden><i></i></div>','machine')).join('');
  $('#cart').innerHTML=game.cart.map((_,i)=>btn('slot'+i,'','slot')).join('');
- loadWave();flightAudio.show('tray');cue('takeoff')
+ layoutCabin();loadWave();render();flightAudio.show('tray');cue('takeoff')
 }
 function loadWave(){
- const g=game;
- g.people=g.level.waves[g.wave].map((order,i)=>({id:i,cat:g.index<6?(i+g.wave*3+g.index)%6:(6+(g.index-6)*3+g.wave*4+i)%catNames.length,seat:seatPos(i)+(i%2?'C':'B'),want:order.slice(),tip:order.reduce((v,i)=>v+gratuity(i),0),end:g.elapsed+g.level.patience+i*2,patience:g.level.patience+i*2,status:'wait'}));
- g.selected=-1;g.transition=0;g.jobs=[];g.returning=false;g.depth=0;g.hold=0;g.side=null;
- render();
+ const g=game,row=g.wave+1,letters=g.index<30?'ACDF':'ABCDEF';
+ const arrived=g.wave*g.level.interval;
+ g.level.waves[g.wave].forEach((order,i)=>{
+  const id=g.people.length,col='ABCDEF'.indexOf(letters[i]);
+  const patience=g.level.patience+i*.6/saved.factor;
+  const p={id,row,col,seat:row+letters[i],cat:1+(g.index*5+id)%(catNames.length-1),
+   want:order.slice(),tip:order.reduce((v,i)=>v+gratuity(i),0),
+   end:arrived+patience,patience,status:'wait'};
+  g.people.push(p);
+  const cell=g.rows[row].children[col];
+  cell.innerHTML=btn('give'+id,pic('cat',p.cat,catNames[p.cat],'cat'),'pax wait');
+  p.button=cell.firstChild;
+  p.button.dataset.row=row;
+  p.button.addEventListener('animationend',ev=>{
+   if(ev.animationName==='hop')p.button.classList.remove('happy');
+   if(ev.animationName==='floatUp')ev.target.remove()
+  })
+ })
 }
 function finish(){
  const g=game;if(g.over)return;cancelDrag();g.over=g.paused=true;
- const n=g.served<g.level.goal?0:g.served===g.total?3:g.served>=g.total-1?2:1;
+ const n=g.served<g.level.goal?0:g.served===g.total&&g.collected===g.total?3:g.served>=g.total-1?2:1;
  g.rank=n;g.extra=Math.max(0,n-saved.stars[g.index])*15;saved.coins+=g.extra;
  saved.stars[g.index]=Math.max(n,saved.stars[g.index]);results();save();
  flightAudio.show('window');cue(n?'win':'lose');
@@ -626,82 +661,79 @@ function results(){
  const title=n===3?'全员满意！':n?'顺利抵达！':'再试一次吧';
  const last=g.index===levels.length-1;
  const msg=n?(last?'航班抵达上海，欢迎回家！':'已抵达'+g.level.dest.split(' → ')[1]+'，下一班准备登机。'):'还差 '+(g.level.goal-g.served)+' 位就能过关。可以同时开启几台设备。';
- modal(title,stars(n)+'<p>完成 '+g.served+' / '+g.total+' 位乘客的订单<br>'+msg+'</p><div class="earn">'+icon('gold')+' 本次 +'+(g.served*fare()+g.tips+g.extra)+'<small>送餐 +'+g.served*fare()+(g.tips?'　小费 +'+g.tips:'')+'　新星 +'+g.extra+'</small></div><div class="actions">'+btn('retry','再玩一次',n?'secondary':'primary')+btn('shop','升级商店')+(n&&!last?btn('level'+(g.index+1),'下一关','primary'):btn('routes','选择航班',n?'primary':'secondary'))+'</div>','home','results')
+ modal(title,stars(n)+'<p>完成 '+g.served+' / '+g.total+' 位乘客的订单 · 收盘 '+g.collected+' / '+g.total+'<br>'+msg+'</p><div class="earn">'+icon('gold')+' 本次 +'+(g.served*fare()+g.tips+g.extra+g.collected*3)+'<small>送餐 +'+g.served*fare()+(g.tips?'　小费 +'+g.tips:'')+'　收盘 +'+g.collected*3+'　新星 +'+g.extra+'</small></div><div class="actions">'+btn('retry','再玩一次',n?'secondary':'primary')+btn('shop','升级商店')+(n&&!last?btn('level'+(g.index+1),'下一关','primary'):btn('routes','选择航班',n?'primary':'secondary'))+'</div>','home','results')
 }
-function checkWave(){
- const g=game;if(g.transition||g.people.some(p=>p.status==='wait'))return;
- g.transition=g.elapsed+1.3;
-}
-function bubble(p,small){
- const cat=small?pic('cat',p.cat,'','mini'):'';
+function bubble(p){
  const items=p.want.map(i=>'<em>'+food(i)+'</em>').join('');
- return '<div class="order">'+cat+'<span>'+p.seat+'</span>'+(p.status==='done'?'谢谢喵！':p.status==='miss'?'等太久啦':items+'<div class="bar"><i data-time="'+p.id+'"></i></div>')+'</div>'
+ const states={done:'已收盘',miss:'已超时',eating:'用餐中',plate:plate+'收盘'};
+ return '<div class="order"><span>'+p.seat+'</span>'+(states[p.status]||items+
+  '<div class="bar"><i data-time="'+p.id+'"></i></div>')+'</div>'
+}
+function rowControls(){
+ const g=game;
+ $('#rows').innerHTML=g.rows.slice(1).map((row,i)=>{
+  const group=g.people.filter(p=>p.row===i+1);
+  const state=group.some(p=>p.status==='wait')?'waiting':group.some(p=>p.status==='plate')?'collect':'';
+  return '<button aria-label="第 '+(i+1)+' 排" data-do="row'+(i+1)+'" class="'+state+'" '+(!group.length&&!g.out?'disabled':'')+'>'+(i+1)+'</button>'
+ }).join('');
+ markRow()
+}
+function markRow(){
+ const g=game,row=g.out?Math.round(g.depth):g.orderRow;
+ for(const b of $('#rows').children)b.classList.toggle('current',b.dataset.do==='row'+row)
 }
 function render(){
  const g=game;
  document.documentElement.dataset.scene=g.out?'cabin':'galley';
  $('#play').className=g.out?'out':'';
- $('.route').innerHTML=icon('plane')+'<b>第 '+(g.index+1)+' 关</b>'+(g.out?'客舱':'厨房')+' · 第 '+(g.wave+1)+' 批';
- $('.count').innerHTML=icon('paw')+'已送达 '+g.served+' / '+g.total+'<small>'+(g.served>=g.level.goal?'已达标':g.level.goal+' 位过关')+'</small>';
+ $('.route').innerHTML=icon('plane')+'<b>第 '+(g.index+1)+' 关</b>'+(g.out?'客舱':'厨房')+' · '+(g.wave+1)+'/'+g.level.waves.length+' 排';
+ $('.count').innerHTML=icon('paw')+'已送达 '+g.served+' / '+g.total+'<small>收盘 '+g.collected+' · '+(g.served>=g.level.goal?'已达标':g.level.goal+' 位过关')+'</small>';
  $('#switch').className=g.out?'primary blue':'primary';
- $('#switch').innerHTML=icon(g.out?'tray':'plane')+(g.out?'回厨房':'去客舱');
+ $('#switch').innerHTML=icon(g.out?'tray':'plane')+(g.out?(g.returning?'返回中…':'回厨房'):'去客舱');
  const available=Array(names.length).fill(0);
  g.cart.forEach((f,i)=>{
   const el=$('[data-do="slot'+i+'"]');
-  if(f!==null)available[f]++;
+  if(f!==null&&f!==PLATE)available[f]++;
   if(el.dataset.item!==String(f)){el.innerHTML=f===null?icon('paw'):food(f);el.dataset.item=String(f)}
   el.classList.toggle('selected',g.selected===i);
-  el.setAttribute('aria-label',f===null?'空餐格':(g.out?'选取':'移出')+names[f]);
+  el.setAttribute('aria-label',f===null?'空餐格':f===PLATE?'空盘子':(g.out?'选取':'移出')+names[f]);
  });
- // Keep touch targets alive between portions and update only the changed order.
- if(!g.people[0].button){
-  $('#orders').innerHTML=g.people.map(p=>bubble(p,true)).join('');
-  $('#cabin').innerHTML=g.people.map(p=>btn('give'+p.id,bubble(p,false)+pic('cat',p.cat,catNames[p.cat],'cat'),'pax wait')).join('');
-  g.people.forEach((p,i)=>{
-   p.button=$('#cabin').children[i];
-   p.button.dataset.row=seatPos(i);
-   p.button.dataset.side=i%2?'right':'left';
-   p.ticket=$('#orders').children[i];
-   p.button.addEventListener('animationend',ev=>{
-    if(ev.animationName==='hop')p.button.classList.remove('happy');
-    if(ev.animationName==='floatUp')ev.target.remove()
-   })
-  });
-  layoutCabin()
+ // Keep passenger buttons alive across arrivals and cooking updates.
+ if(!g.people.some(p=>p.row===g.orderRow&&p.status==='wait')){
+  g.orderRow=g.people.find(p=>p.status==='wait')?.row??g.orderRow
  }
- $('#orders').className=g.people.some(p=>p.want.length===3)?'dense':'';
+ const shown=g.people.filter(p=>p.row===g.orderRow&&p.status==='wait');
+ $('#orders').innerHTML=shown.map(p=>bubble(p)).join('');
+ shown.forEach((p,i)=>{
+  const icons=$('#orders').children[i].querySelectorAll('em');
+  p.want.forEach((item,k)=>{
+   const got=available[item]>0;if(got)available[item]--;
+   icons[k].classList.toggle('has',got);
+   icons[k].firstChild.classList.toggle('packed',got)
+  })
+ });
  for(const p of g.people){
   const el=p.button,key=p.status+':'+p.want.join(',');
   if(p.lastOrder!==key){
-   if(p.lastOrder){
-    el.firstElementChild.outerHTML=bubble(p,false);
-    if(p.status==='wait'){
-     p.ticket.outerHTML=bubble(p,true);
-     p.ticket=$('#orders').children[p.id]
-    }else p.ticket.hidden=true
-   }
-   el.classList.remove('wait','done','miss');el.classList.add(p.status);
-   el.classList.toggle('triple',p.want.length===3);
+   el.querySelector('.order')?.remove();
+   el.insertAdjacentHTML('afterbegin',bubble(p));
+   el.className='pax '+p.status;
    p.lastOrder=key
   }
-  el.classList.toggle('match',p.want.includes(g.cart[g.selected]));
-  if(p.status==='wait'){
-   const icons=p.ticket.querySelectorAll('em');
-   p.want.forEach((i,j)=>{
-    const got=available[i]>0;if(got)available[i]--;
-    icons[j].classList.toggle('has',got);
-    icons[j].firstElementChild.classList.toggle('packed',got)
-   })
-  }
+  el.classList.toggle('match',p.want.includes(g.cart[g.selected]))
  }
+ rowControls();
  syncTrolley();updateClock();refreshMachines();tip()
 }
 function tip(){
  const g=game;
  let text;
- if(g.transition)text=g.wave+1===g.level.waves.length?'本次航班即将降落':'下一批乘客准备点餐啦';
- else if(g.out)text=g.returning?'送完后回厨房':g.selected>=0?'已选'+names[g.cart[g.selected]]:g.cart.every(i=>i===null)?'回厨房取餐吧':'上下推车，松手送餐 · 也可以点猫咪';
- else if(!g.started)text=g.level.tip||['先点橙汁机和烤箱。橙汁做好后连点两次，装两杯','咖啡机和烤箱可以一起开，蓝条走满后点一下取餐','可颂和煎蛋装车后，点砧板合成煎蛋可颂','薯条也会焦，别忘了看橙色倒计时','草莓芭菲不会融化，可以先做。留意三件套餐','返航有四批订单，先开烤箱和煎锅'][g.index];
+ const ready=g.people.filter(p=>p.status==='plate');
+ if(g.out)text=g.returning?'返回厨房卸盘':g.selected>=0?'已选'+names[g.cart[g.selected]]:'拖车选座 · 点猫送餐或收盘';
+ else if(ready.length)text='第 '+[...new Set(ready.map(p=>p.row))].join('、')+' 排可收盘 · 留空格，每盘 +3，回厨房自动卸盘';
+ else if(g.people.some(p=>p.status==='eating')&&!g.people.some(p=>p.status==='wait'))text='用餐 8 秒后可收盘，回厨房自动卸盘';
+ else if(g.started&&!g.people.some(p=>p.status==='wait'))text='下一排乘客即将入座';
+ else if(!g.started)text=(g.index>=30?'点左侧排号切换订单 · 每排 6 位，注意下一排入座':g.level.tip)||['先点橙汁机和烤箱。橙汁做好后连点两次，装两杯','咖啡机和烤箱可以一起开，蓝条走满后点一下取餐','可颂和煎蛋装车后，点砧板合成煎蛋可颂','薯条也会焦，别忘了看橙色倒计时','草莓芭菲不会融化，可以先做。留意三件套餐','返航有四批订单，先开烤箱和煎锅'][g.index];
  else if(g.level.stations.includes(5)&&g.cart.includes(3)&&g.cart.includes(4)&&g.people.some(p=>p.want.includes(5)))text='点右下角砧板，合成煎蛋可颂';
  else if(g.index===0&&g.wave===0&&g.machines[0].left>0)text='再点橙汁机取餐，每点一下装一杯';
  else if(g.cart.every(i=>i!==null))text='餐车满啦！去送餐，或点餐车里的食物移出';
@@ -772,58 +804,44 @@ function make(i){
  if(m.state==='idle'&&cook[i]){m.state='work';m.duration=seconds(i);m.end=g.elapsed+m.duration;m.queued=false;m.warned=false;cue(hot(i)?'cook':'drink');refreshMachines();tip();return}
  $('#toast').className='';g.cart[space]=i;if(cook[i]&&--m.left===0)m.state='idle';cue('pack');render()
 }
-// World units are seat pitches. The projected floor runs from 81% to 15%.
-function project(x,z){
- const s=4/(4+z);
- return {x:50+x*s,y:15+66*s,s,layer:1000-Math.round(z*100)}
-}
-function depthAt(y){return Math.max(0,Math.min(8,264/Math.max(22,y-15)-4))}
-function seatPos(id){
- const rows=[[1,3,8,7],[5,8,2,1],[6,2,1,5],[8,7,3,4]];
- return rows[game.wave%rows.length][id]
-}
+// One camera transform moves seats, labels and dishes. A pitch is one third
+// of the cabin viewport. At the kitchen entrance we can already see row 1.
+function seatPos(id){return game.people[id].row}
 function layoutCabin(){
- const cabin=$('#cabin');
- for(let z=8;z>=1;z--)for(const side of [-1,1]){
-  const edge=project(side*10,z);
-  const light=document.createElement('i');
-  light.className='aisleLight';
-  light.style.cssText='left:'+edge.x+'%;top:'+edge.y+'%;--s:'+edge.s;
-  cabin.append(light);
-  for(const x of [17,33]){
-   const pos=project(side*x,z);
-   const rider=x===17&&game.people.find(p=>seatPos(p.id)===z&&(p.id%2?1:-1)===side);
-   const el=rider?rider.button:document.createElement('i');
-   if(!rider){
-    const behind=x===17&&game.people.some(p=>seatPos(p.id)===z+1&&(p.id%2?1:-1)===side);
-    el.className=behind?'seat low':'seat';cabin.append(el)}
-   el.style.cssText='left:'+pos.x+'%;top:'+pos.y+'%;--s:'+pos.s+';--layer:'+pos.layer;
-  }
+ const g=game;
+ $('#cabin').innerHTML='<div id="deck"><div class="galleyEnd"><span>↑ 上下推车 · 横划选座</span><span>点猫送餐 · 空盘 +3</span></div></div>';
+ g.rows=[null];
+ for(let row=1;row<=Math.max(8,g.level.waves.length);row++){
+  const el=document.createElement('div');
+  el.className='seatRow';
+  el.style.top=(1-row)*100+'%';
+  el.innerHTML='<div class="chair"></div>'.repeat(6);
+  $('#deck').append(el);
+  g.rows.push(el)
  }
 }
-function snappedDepth(depth){
- return game.people.map(p=>seatPos(p.id)).reduce((a,b)=>Math.abs(a-depth)<=Math.abs(b-depth)?a:b)
-}
-function rowTarget(depth,side=null,slot=game.selected){
- const row=game.people.filter(p=>seatPos(p.id)===snappedDepth(depth));
- const waiting=row.filter(p=>p.status==='wait');
- if(side!==null){
-  const choices=game.people.filter(p=>p.id%2===side);
-  if(choices.length)return choices.reduce((a,b)=>Math.abs(seatPos(a.id)-depth)<=Math.abs(seatPos(b.id)-depth)?a:b)
- }
- const hasMatch=p=>slot>=0?p.want.includes(game.cart[slot]):p.want.some(f=>game.cart.includes(f));
- return waiting.find(hasMatch)||waiting[0]||row[0]
+function pitch(){return $('#cabin').getBoundingClientRect().height/3}
+function camera(depth){return Math.max(1,depth)}
+function rowTarget(depth,col=null,slot=game.selected){
+ const g=game,row=Math.max(1,Math.round(depth));
+ const group=g.people.filter(p=>p.row===row);
+ if(col!==null)return group.find(p=>p.col===col);
+ const waiting=group.filter(p=>p.status==='wait');
+ const match=p=>slot>=0?p.want.includes(g.cart[slot]):p.want.some(f=>g.cart.includes(f));
+ return waiting.find(match)||group.find(p=>p.status==='plate')||waiting[0]
 }
 function positionCart(){
- const g=game,cart=$('#trolley'),aisle=$('#aisle');
- const pos=project(0,g.depth);
- cart.style.transform='translate(-50%,-100%) scale('+pos.s+')';
- cart.style.top=pos.y+'%';
- cart.style.zIndex=pos.layer+1;
- const row=snappedDepth(g.depth),target=g.manual?rowTarget(g.depth,g.side):null;
- for(const p of g.people){
-  p.button.classList.toggle('near',seatPos(p.id)===row);
-  p.button.classList.toggle('aim',target===p&&p.status==='wait')
+ const g=game,cam=camera(g.depth),row=Math.round(g.depth);
+ $('#deck').style.transform='translate3d(0,'+((cam-1)*100)+'%,0)';
+ $('#trolley').style.top=(50+(cam-g.depth)*100/3)+'%';
+ if(g.visibleRow!==row){
+  g.rows[g.visibleRow]?.classList.remove('focused');
+  g.rows[row]?.classList.add('focused');g.visibleRow=row;markRow()
+ }
+ const target=g.manual?(g.direct||rowTarget(g.depth,g.col)):null;
+ if(target!==g.aim){
+  g.aim?.button.classList.remove('aim');
+  g.aim=target;target?.button.classList.add('aim')
  }
 }
 function syncTrolley(){
@@ -835,7 +853,7 @@ function syncTrolley(){
  const key=foods.join(',')+':'+focus;
  if(cargo.dataset.key!==key){
   cargo.dataset.key=key;
-  if(focus>=0)foods.unshift(...foods.splice(foods.indexOf(g.cart[focus]),1));
+  if(focus>=0&&g.cart[focus]!==null)foods.unshift(...foods.splice(foods.indexOf(g.cart[focus]),1));
   cargo.innerHTML=foods.slice(0,3).map(i=>food(i)).join('')+(foods.length>3?'<b>+'+(foods.length-3)+'</b>':'')
  }
  g.people.forEach(p=>{
@@ -850,7 +868,12 @@ function syncTrolley(){
 // consumes items, even if a passenger runs out of patience on the way.
 function give(id,slot){
  const g=game,p=g.people[id];
- if(!g.out||!p||g.manual||g.returning||p.status!=='wait')return;
+ if(!g.out||!p||g.manual||g.returning)return;
+ if(p.status==='plate'){
+  if(!g.jobs.some(j=>j.id===id))queue({id,slot:-1,collect:true});
+  return
+ }
+ if(p.status!=='wait')return;
  const outstanding=p.want.slice();
  for(const job of g.jobs)if(job.id===id&&job.slot>=0){
   const k=outstanding.indexOf(g.cart[job.slot]);if(k>=0)outstanding.splice(k,1)
@@ -866,7 +889,17 @@ function give(id,slot){
   notify('还缺'+outstanding.map(i=>names[i]).join('、'));
   if(g.jobs.length)return
  }else $('#toast').className='';
- g.selected=-1;g.jobs.push({id,slot});render();
+ queue({id,slot})
+}
+function collectPlate(p){
+ const g=game,space=g.cart.indexOf(null);
+ if(space<0){syncTrolley();return notify('餐车已满，请先送餐或回厨房卸盘')}
+ p.status='done';g.cart[space]=PLATE;g.collected++;saved.coins+=3;save();cue('sale');
+ render();notify(p.seat+' 收盘 +3')
+}
+function queue(job){
+ const g=game;
+ g.selected=-1;g.jobs.push(job);render();
  if(g.jobs.length===1){g.driveTime=performance.now();drive(g.driveTime);scheduleDrive()}
 }
 function drive(t){
@@ -874,41 +907,47 @@ function drive(t){
  if(!g?.out||g.paused||g.manual)return;
  const dt=Math.max(0,Math.min(.08,(t-g.driveTime)/1000));
  g.driveTime=t;
- if(g.hold>0){g.hold-=dt;return}
+ if(t<g.holdUntil)return;
  const job=g.jobs[0];
- if(!job&&!g.depth){if(g.returning)act('switch');return}
- const target=job?seatPos(job.id):0;
+ if(!job&&!g.returning)return;
+ const target=job?(job.row??seatPos(job.id)):0;
  const step=dt*speed()*5;
  g.depth+=Math.sign(target-g.depth)*Math.min(step,Math.abs(target-g.depth));
  positionCart();
  if(g.depth!==target)return;
  if(job){
-  g.jobs.shift();g.hold=.32;
-  if(job.slot>=0&&g.people[job.id].status==='wait')serve(job.id,job.slot);
+  g.jobs.shift();g.holdUntil=t+(job.row?0:320);
+  if(job.collect&&g.people[job.id].status==='plate')collectPlate(g.people[job.id]);
+  else if(job.slot>=0&&g.people[job.id].status==='wait')serve(job.id,job.slot);
   else syncTrolley()
- }else {
-  if(g.transition)g.transition=Math.max(g.transition,g.elapsed+.18);
-  if(g.returning)act('switch')
- }
+ }else act('switch')
 }
 let driveFrame=0;
 function scheduleDrive(){
- if(!driveFrame&&game?.out&&!game.manual&&(game.jobs.length||game.depth)&&!game.paused)driveFrame=requestAnimationFrame(t=>{
+ if(!driveFrame&&game?.out&&!game.manual&&(game.jobs.length||game.returning)&&!game.paused)driveFrame=requestAnimationFrame(t=>{
   driveFrame=0;drive(t);scheduleDrive()
  })
 }
 function slideTo(e,contact){
  const g=game,rail=$('#aisle').getBoundingClientRect();
- const dx=e.clientX-contact.x;
- const distance=Math.max(24,Math.min(65,rail.width*.24));
- g.side=Math.abs(dx)>distance?Number(dx>0):null;
- g.depth=depthAt(100*(e.clientY+contact.offset-rail.top)/rail.height);
- // Releasing directly over a passenger always designates that exact seat.
- const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pax');
- if(hit){
-  const id=Number(hit.dataset.do.slice(4));
-  g.depth=seatPos(id);g.side=id%2
+ // Leaving the aisle freezes camera motion. Point straight at a seat
+ // or move sideways to choose a column in the aligned row.
+ if(e.clientX>=rail.left&&e.clientX<=rail.right){
+  g.col=null;
+  g.depth=Math.max(0,Math.min(g.rows.length-1,contact.start+(contact.y-e.clientY)/pitch()))
+ }else{
+  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pax');
+  if(hit){
+   g.direct=g.people[Number(hit.dataset.do.slice(4))];
+   positionCart();return
+  }
+  const chairs=g.rows[Math.max(1,Math.round(g.depth))].children;
+  g.col=Array.from(chairs).findIndex(el=>{
+   const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right
+  });
+  if(g.col<0)g.col=null
  }
+ g.direct=null;
  positionCart()
 }
 function passMeal(p,item){
@@ -917,8 +956,9 @@ function passMeal(p,item){
  const x=start.left+start.width*.5,y=start.top+.21*start.height;
  const dx=end.left+end.width*.5-x,dy=end.top+end.height*.63-y;
  const dish=new Image();dish.src='art/f'+item+'.webp';dish.className='handover';
- dish.style.left=x+'px';dish.style.top=y+'px';dish.style.width=start.width*.34+'px';
- dish.style.zIndex=project(0,seatPos(p.id)).layer+2;$('#cabin').append(dish);
+ const origin=$('#deck').getBoundingClientRect();
+ dish.style.left=(x-origin.left)+'px';dish.style.top=(y-origin.top)+'px';dish.style.width=start.width*.34+'px';
+ $('#deck').append(dish);
  const flight=dish.animate([
   {transform:'translate(-50%,-50%) scale(.85)'},
   {transform:'translate(-50%,-50%) translate('+dx*.53+'px,'+(dy*.5-start.height*.29)+'px) scale(1.14)',offset:.52},
@@ -935,12 +975,12 @@ function serve(id,slot){
  if(idx<0){g.selected=-1;render();cue('wrong');return notify('这只猫咪想要'+p.want.map(i=>names[i]).join('和'))}
  passMeal(p,g.cart[slot]);
  p.want.splice(idx,1);g.cart[slot]=null;if(g.selected===slot)g.selected=-1;
- if(!p.want.length){p.status='done';g.served++;g.tips+=p.tip;saved.coins+=fare()+p.tip;save();checkWave();cue(g.transition?'last':'sale')}
+ if(!p.want.length){p.status='eating';p.readyAt=g.elapsed+8;g.served++;g.tips+=p.tip;saved.coins+=fare()+p.tip;save();cue(g.served===g.total?'last':'sale')}
  else cue('serve');
  render();
  const hit=$('[data-do="give'+id+'"]');
  hit.classList.add('happy');
- if(p.status==='done')hit.insertAdjacentHTML('beforeend','<i class="heart">♥ +'+(fare()+p.tip)+'</i>')
+ if(p.status==='eating')hit.insertAdjacentHTML('beforeend','<i class="heart">♥ +'+(fare()+p.tip)+'</i>')
 }
 function tick(){
  const g=game;if(!g||g.paused||!g.started)return;
@@ -948,11 +988,14 @@ function tick(){
  if(saved.calm)for(const p of g.people)p.end+=dt;
  if(g.elapsed>=g.level.duration)return finish();
  let redraw=false;
- if(g.transition&&g.elapsed>=g.transition&&!g.depth&&!g.jobs.length&&!g.manual){
-  if(g.wave+1===g.level.waves.length)return finish();
-  g.out=false;g.wave++;cancelDrag();loadWave();notify('第 '+(g.wave+1)+' 批订单来了');cue('batch')
+ while(g.wave+1<g.level.waves.length&&g.elapsed>=(g.wave+1)*g.level.interval){
+  g.wave++;loadWave();redraw=true;notify('第 '+(g.wave+1)+' 排乘客已入座');cue('batch')
  }
- for(const p of g.people)if(p.status==='wait'&&g.elapsed>=p.end){p.status='miss';p.want=[];redraw=true;checkWave();cue('miss')}
+ for(const p of g.people){
+  if(p.status==='wait'&&g.elapsed>=p.end){p.status='miss';p.want=[];redraw=true;cue('miss')}
+  if(p.status==='eating'&&g.elapsed>=p.readyAt){p.status='plate';redraw=true}
+ }
+ if(canLand()&&g.collected===g.served)return finish();
  g.machines.forEach((m,i)=>{
   if(m.state==='work'&&g.elapsed>=m.end){
    m.state='ready';m.left=batch(i);m.end+=heatLimit();
@@ -998,16 +1041,27 @@ function act(cmd){
  if(cmd==='retry')return begin(g.index);
  if(cmd==='resume'){g.last=performance.now();g.paused=false;scheduleDrive();flightAudio.show('tray');$('#layer').hidden=true;return}
  if(cmd==='pause')return pause();
+ if(cmd==='land'&&g.paused&&canLand()&&!g.over){
+  if(confirm('还有盘子未收，提前结束最多获得两星。现在结算吗？'))finish();
+  return
+ }
  if(g.paused||g.over)return;
+ if(cmd.startsWith('row')){
+  if(g.out){if(!g.returning&&!g.manual)queue({row:idx,slot:-1})}
+  else {g.orderRow=idx;render()}
+  return
+ }
  if(cmd==='switch'){
-  if(g.out&&(g.jobs.length||g.depth)){g.returning=true;tip();scheduleDrive();return}
+  if(g.manual)return;
+  if(g.out&&(g.jobs.length||g.depth)){g.returning=true;$('#switch').textContent='返回中…';g.driveTime=performance.now();tip();scheduleDrive();return}
   g.machines.forEach(m=>m.queued=0);$('#toast').className='';cancelDrag();g.out=!g.out;g.selected=-1;
+  if(!g.out)g.cart=g.cart.map(f=>f===PLATE?null:f);
   g.returning=false;render();cue(g.out?'cabin':'galley');return
  }
- if(cmd==='push')return give(rowTarget(g.depth).id,g.selected);
+ if(cmd==='push')return give(rowTarget(g.depth)?.id,g.selected);
  if(cmd.startsWith('make'))return make(idx);
  if(cmd.startsWith('give'))return give(idx,g.selected);
- if(cmd.startsWith('slot')&&g.cart[idx]!==null){
+ if(cmd.startsWith('slot')&&g.cart[idx]!==null&&g.cart[idx]!==PLATE){
   if(g.out){if(g.jobs.some(j=>j.slot===idx))return;g.selected=g.selected===idx?-1:idx;}
   else{notify('已移出'+names[g.cart[idx]]);g.cart[idx]=null}
   render();cue('tap')
@@ -1026,6 +1080,10 @@ function distance(el,x,y){
 function nearestAt(selector,x,y,margin){
  let best=null,limit=margin;
  for(const el of all(selector)){
+  if(el.matches('.pax')){
+   const r=el.getBoundingClientRect(),view=$('#cabin').getBoundingClientRect();
+   if(r.bottom<=view.top||r.top>=view.bottom)continue
+  }
   const d=distance(el,x,y);
   if(d<=limit){best=el;limit=d}
  }
@@ -1041,7 +1099,7 @@ function endContact(id){
  const t=contacts.get(id);if(!t)return;
  if(t.cmd==='push'&&game){
   game.manual=false;
-  game.side=null;game.driveTime=performance.now();positionCart();scheduleDrive()
+  game.col=game.direct=null;positionCart()
  }
  contacts.delete(id);t.ghost?.remove();t.hover?.classList.remove('over');
  t.button.classList.remove('pressing');
@@ -1054,7 +1112,7 @@ function passengerAt(e,slot){
  const lane=$('#aisle');
  if(distance(lane,e.clientX,e.clientY)===0){
   const rect=lane.getBoundingClientRect();
-  return rowTarget(depthAt(100*(e.clientY-rect.top)/rect.height),null,slot)?.button
+  return rowTarget(camera(game.depth)+(rect.top+rect.height/2-e.clientY)/pitch(),null,slot)?.button
  }
  return nearestAt('#cabin .pax.wait',e.clientX,e.clientY,e.pointerType==='pen'?32:20)
 }
@@ -1074,23 +1132,21 @@ document.addEventListener('pointerdown',e=>{
  const id=e.pointerId,cmd=button.dataset.do;
  const slot=cmd.startsWith('slot')?Number(cmd.slice(4)):-1;
  if(e.cancelable)e.preventDefault();
- if(slot>=0&&(game.cart[slot]===null||game.jobs.some(j=>j.slot===slot)))return;
- if(cmd==='push'&&(game.returning||game.transition))return;
+ if(slot>=0&&(game.cart[slot]===null||game.cart[slot]===PLATE||game.jobs.some(j=>j.slot===slot)))return;
+ if(cmd==='push'&&(game.returning||game.jobs.length))return;
  if(e.pointerType==='touch'&&Math.max(e.width,e.height)>52)return;
- if(cmd.startsWith('give')&&!button.classList.contains('wait'))return;
+ if(cmd.startsWith('give')&&!button.matches('.wait,.plate'))return;
  if(e.pointerType==='pen'){
   for(const [other,t] of contacts)if(t.kind==='touch')endContact(other)
  }
  for(const t of contacts.values())if(t.button===button||t.kind==='pen'&&e.pointerType==='touch')return;
  const slop=e.pointerType==='pen'?9:e.pointerType==='touch'?14:7;
  contacts.set(id,{button,cmd,x:e.clientX,y:e.clientY,kind:e.pointerType,slop,
-  slot,item:game.cart[slot],canDrag:game.out&&slot>=0,screen:game.out,round:game.wave});
+  slot,item:game.cart[slot],canDrag:game.out&&slot>=0,screen:game.out});
  try{button.setPointerCapture(id)}catch{}
  markPress(button,e.clientX,e.clientY);
  if(cmd==='push'){
-  game.manual=true;game.jobs.length=0;
-  const r=button.getBoundingClientRect();
-  contacts.get(id).offset=r.bottom-e.clientY;syncTrolley()
+  game.manual=true;contacts.get(id).start=game.depth;syncTrolley()
  }
  // A stylus touches a machine or a passenger without dragging it.
  // Commit on contact so tiny lifts and cancelled pen strokes never eat a tap.
@@ -1121,19 +1177,18 @@ document.addEventListener('pointerup',e=>{
  if(e.cancelable)e.preventDefault();
  let recipient=null;
  if(t.cmd==='push'&&live()){
-  slideTo(e,t);
-  recipient=rowTarget(game.depth,game.side)
+  recipient=game.aim
  }
  lastUp={at:performance.now(),x:e.clientX,y:e.clientY,button:t.button};
  endContact(e.pointerId);
  if(t.fired)return;
- if(!live()||game.out!==t.screen||game.wave!==t.round)return;
+ if(!live()||game.out!==t.screen)return;
  if(t.slot>=0&&game.cart[t.slot]!==t.item)return;
  flightAudio.unlock();
  const moved=Math.hypot(e.clientX-t.x,e.clientY-t.y);
  const atSource=distance(t.button,e.clientX,e.clientY);
  if(t.cmd==='push'){
-  if(recipient?.status==='wait')give(recipient.id,game.selected);
+  if(recipient?.status==='wait'||recipient?.status==='plate')give(recipient.id,game.selected);
   else if(!recipient)notify('这一侧没有乘客');
   else notify(recipient.status==='done'?'这位乘客已送齐':'这位乘客已结束点餐')
  }else if(t.canDrag&&moved>=t.slop&&atSource>0){
@@ -1186,6 +1241,9 @@ function viewport(){
  const full=inFull(),installed=standalone()||full;
  const w=Math.ceil(view?.width||innerWidth),h=Math.ceil(view?.height||innerHeight);
  if(!w||!h)return;
+ const landscape=screen.orientation?.type?.startsWith('landscape')||Math.abs(window.orientation)===90;
+ const split=w+12<(landscape?Math.max(screen.width,screen.height):screen.width);
+ $('#rotate span').textContent=split?'请把游戏窗口放大或全屏':'请把 iPad 横过来玩';
  const floor=panelFloor(w,h,screen.width,screen.height,installed);
  root.classList.toggle('installed',!!installed);
  root.style.setProperty('--screen-floor',floor+'px');

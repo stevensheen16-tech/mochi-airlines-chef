@@ -1,5 +1,5 @@
-const key='mochi-flight-stars23';
-const files=['./','./index.html','./sound.js?v=23','./music/window.mp3','./music/tray.mp3','./play.js?v=23','./play.css?v=23','./manifest.webmanifest?v=22','./apple-touch-icon.png','./icon-192.png','./favicon.png','./art/icon.png','./art/logo.svg','./art/trolley.svg','./art/seat.svg','./art/cover.webp','./art/galley.webp','./art/cabin.webp',...Array.from({length:12},(_,i)=>(i<10?['cat','f','m']:['f','m']).map(n=>'./art/'+n+i+'.webp')).flat()];
+const key='mochi-flight-stars24';
+const files=['./','./index.html','./sound.js?v=24','./music/window.mp3','./music/tray.mp3','./play.js?v=24','./play.css?v=24','./manifest.webmanifest?v=22','./apple-touch-icon.png','./icon-192.png','./favicon.png','./art/icon.png','./art/logo.svg','./art/trolley.svg','./art/seat.svg','./art/chef.webp',...Array.from({length:8},(_,i)=>'./art/cat'+(10+i)+'.webp'),'./art/cover.webp','./art/galley.webp','./art/cabin.webp',...Array.from({length:12},(_,i)=>(i<10?['cat','f','m']:['f','m']).map(n=>'./art/'+n+i+'.webp')).flat()];
 const urls=new Set(files.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(key);
