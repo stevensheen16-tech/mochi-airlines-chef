@@ -367,3 +367,7 @@ button,#cart .slot{min-width:44px;min-height:44px}
 #cart:has(.slot:nth-child(15)){display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(2,1fr);gap:4px;padding:4px;height:max(100%,106px);align-self:flex-end}
 #cart:has(.slot:nth-child(15)) .slot{min-height:44px}
 #cart:has(.slot:nth-child(15)) .slot svg{height:60%}
+
+.version{display:block;font-size:clamp(13px,1.2vw,17px);font-weight:600;opacity:.8;pointer-events:none}
+#home .version{position:absolute;left:max(2%,var(--safeL));bottom:max(2%,var(--safeB));color:white;text-shadow:0 1px 4px #102659,0 0 2px #102659}
+#dialog .version{margin-top:.7em;text-align:center;color:#345985}

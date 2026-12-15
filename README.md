@@ -1,5 +1,7 @@
 # 糯米航空：星穹航线
 
+首页左下角显示版本号，可以用来确认 iPad 是否已更新到最新版。
+
 用 iPad Safari 横屏打开 [游戏](https://stevensheen16-tech.github.io/mochi-airlines-chef/)。在厨房点设备制作、装餐，进入客舱点猫咪或订单送餐。乘客按时间一排排入座。厨房里点排号切换订单，客舱里点排号移动餐车。也可以上下拖车，横划选中猫咪后松手。
 
 送齐后等 8 秒，点空盘收取。每盘占一格，奖励 3 金币，回厨房自动卸盘。要获得三星，请送齐所有订单并收完所有盘子。
@@ -19,3 +21,7 @@
 ```
 javascript:void(prompt('复制糯米航空存档',localStorage.getItem('mochi-starlight-2')||''))
 ```
+
+## 发布版本
+
+每次发布时，将 `play.js` 的 `VERSION` 加 1，并同步更新 `index.html` 的资源查询参数、`sw.js` 的 `mochi-flight-stars` 缓存名后缀及缓存列表中的所有 `?v=` 参数。

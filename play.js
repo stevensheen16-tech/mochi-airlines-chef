@@ -1,4 +1,6 @@
 'use strict';
+const VERSION='26';
+const versionLabel='<small class="version">v'+VERSION+'</small>';
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
 const icon=k=>'<svg aria-hidden="true"><use href="#'+k+'"/></svg>';
 const pic=(type,i,alt='',cls='')=>'<img draggable="false" class="'+cls+'" src="art/'+type+i+'.webp" alt="'+alt+'">';
@@ -597,7 +599,7 @@ function restore(){
  saved=next;save();sound();home()
 }
 function help(){
- modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 5 份，单机升到 4、7、10 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>乘客按时入座。厨房里点排号优先配餐，客舱里点排号移动餐车。上下拖车，横划选猫，松手送给高亮的乘客。也可以直接点猫咪连送。</li><li>吃完需 8 秒，点空盘收取，每盘占一格、奖励 3 金币，回厨房自动卸盘。全送齐并收齐盘子才有三星。最后一排点餐结束后可在暂停里提前结算。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary'),game?'pause':'home')
+ modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 5 份，单机升到 4、7、10 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>乘客按时入座。厨房里点排号优先配餐，客舱里点排号移动餐车。上下拖车，横划选猫，松手送给高亮的乘客。也可以直接点猫咪连送。</li><li>吃完需 8 秒，点空盘收取，每盘占一格、奖励 3 金币，回厨房自动卸盘。全送齐并收齐盘子才有三星。最后一排点餐结束后可在暂停里提前结算。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary')+versionLabel,game?'pause':'home')
 }
 function shop(page=shopPage){
  shopPage=page;
@@ -1348,6 +1350,7 @@ for(const ev of ['resize','orientationchange','pageshow'])window.addEventListene
 window.visualViewport?.addEventListener('resize',resizeView);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeView()});
 for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,resizeView);
+$('#home').insertAdjacentHTML('beforeend',versionLabel);
 viewport();resizeView();sound();home();
 if(saved.bonus){
  const bonus=saved.bonus;saved.bonus=0;save();notify('已按原有星级补发 '+bonus+' 金币')
