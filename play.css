@@ -290,7 +290,7 @@ footer{bottom:max(2%,var(--safeB))}
 #cargo img{height:100%;max-width:33%;object-fit:contain;filter:drop-shadow(0 .1em .06em #833c4666)}
 #cargo b{position:absolute;left:91%;bottom:38%;background:#28519b;color:white;border:.1em solid white;border-radius:2em;padding:.12em .45em;font-size:.82em}
 
-/* Three rows move as one layer. The trolley stays on the centre line. */
+/* Cabin, galley and row controls */
 #play{isolation:isolate}
 #play header,#play footer,#play #remind{z-index:10}
 #play.out #tip{display:none}
@@ -302,19 +302,20 @@ footer{bottom:max(2%,var(--safeB))}
 #rows button.collect{background:#ffc4da}
 #rows button.current{color:white;background:#2864c3}
 #rows button:disabled{display:none}
-#orders{gap:.65vw}
-#orders .order{font-size:1.26vw;min-width:0}
-#orders .order img{width:2.65vw;height:2.65vw}
-#cabin,#aisle{position:absolute;top:20%;height:63%;pointer-events:none}
-#cabin{display:block;width:98%;left:1%;overflow:hidden;border-radius:2em;background:linear-gradient(90deg,#e2edffb8,#ccdafaee 41%,#ffedbd 41.3%,#3158ab 41.6%,#5989df 50%,#3158ab 58.4%,#ffedbd 58.7%,#ccdafaee 59%,#e2edffb8);box-shadow:inset 0 0 0 3px #ffffffa6}
-#deck{position:absolute;top:33.333333%;height:33.333333%;width:100%;will-change:transform}
-.seatRow{position:absolute;width:100%;height:100%;display:grid;grid-template-columns:repeat(3,13.7%) 17.8% repeat(3,13.7%);border-bottom:1px solid #fff9}
-.seatRow.focused{background:#fff8bd4d;box-shadow:inset 0 2px #fff4b3,inset 0 -2px #fff4b3}
-.chair{position:relative}
+/* Each row and its contents share one perspective plane. */
+#play.out:before{content:"";position:absolute;inset:0;background:var(--scene) center/100% 100%;transform-origin:50% 20%;transform:scale(var(--advance,1));pointer-events:none}
+#cabin,#aisle{position:absolute;top:0;height:100%;pointer-events:none}
+#cabin{display:block;width:100%;left:0;clip-path:inset(19% 0 17%)}
+#deck{position:absolute;inset:0}
+.seatRow{position:absolute;top:56%;width:100%;height:25%;display:grid;grid-template-columns:repeat(3,13.8%) 17.2% repeat(3,13.8%);transform-origin:center bottom;will-change:transform,opacity}
+.chair{position:relative;pointer-events:auto}
+#cabin .behind :is(.pax,.chair,.pax *){pointer-events:none}
+#cabin .distant .pax .order{transform:scale(.84);transform-origin:center bottom}
+#cabin .focused .pax.wait .order{box-shadow:0 .18em #f5b44d,0 0 0 .1em #ffd577,var(--lift)}
 .chair:nth-child(4){grid-column:5}
-.chair:empty{background:url(art/seat.svg) center 90% / auto 72% no-repeat}
+.chair:empty{background:url(art/seat.svg) center bottom / contain no-repeat}
 #cabin .pax{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:auto;gap:0;justify-content:flex-end;padding-bottom:2%;border-radius:1em}
-#cabin .pax .cat{width:100%;height:72%;max-height:72%;filter:drop-shadow(0 3px 2px #16346155)}
+#cabin .pax .cat{width:100%;height:76%;max-height:76%;filter:drop-shadow(0 3px 2px #16346155)}
 #cabin .pax .order{position:absolute;top:2%;font-size:clamp(11px,1.12vw,18px);min-width:0;padding:.15em .4em .45em;white-space:nowrap;gap:.12em}
 #cabin .order img{width:min(2.7vw,4vh);height:min(2.7vw,4vh)}
 #cabin .order span{font-size:1em}
@@ -337,8 +338,32 @@ footer{bottom:max(2%,var(--safeB))}
 .secretGrid button{font-size:clamp(14px,1.65vw,22px);white-space:nowrap;padding:.45em .6em}
 button,#cart .slot{min-width:44px;min-height:44px}
 #backup{width:100%;height:7em;font:16px monospace;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;border-radius:12px;padding:12px;color:#20386b}
-.galleyEnd{position:absolute;top:100%;height:100%;width:100%;display:flex;align-items:center;justify-content:space-around;gap:18%;font-size:1.45vw}
-.galleyEnd span{background:#ffffffbd;color:#245492;padding:.65em 1.4em;border-radius:2em;box-shadow:0 .16em #88b3df}
 #cabin .pax.plate .order{background:#fff4bf}
 #rows .waiting.current{box-shadow:inset 0 -4px #ffcb58}
 #rows .collect.current{box-shadow:inset 0 -4px #ff91bb}
+
+/* Keep all boarding groups above the equipment. */
+#orders{top:11.8%;height:13%;display:grid;align-content:center;grid-auto-rows:minmax(0,1fr);gap:.5vh;pointer-events:none}
+.tickets{display:flex;align-items:center;justify-content:center;gap:.55vw;min-height:0;padding:0 .25vw}
+#orders .order{font-size:1.28vw;min-width:0;padding:.14em .4em .41em;gap:.16em;white-space:nowrap}
+#orders .order img{width:min(3.45vw,5vh);height:min(3.45vw,5vh)}
+#orders .priority .order{box-shadow:0 .16em #ffbf59,var(--lift)}
+#orders .arriving .order{background:#fff4bf;outline:2px solid #ff8d65}
+#orders:not([data-lines="1"]){height:17%}
+#orders:not([data-lines="1"])~#kitchen{top:30%}
+#orders:not([data-lines="1"]) .order img{width:min(3.25vw,4.55vh);height:min(3.25vw,4.55vh)}
+#orders:is([data-lines="3"],[data-lines="4"],[data-lines="5"],[data-lines="6"]){height:23%}
+#orders:is([data-lines="3"],[data-lines="4"],[data-lines="5"],[data-lines="6"])~#kitchen{top:36%;bottom:25%}
+#orders:is([data-lines="4"],[data-lines="5"],[data-lines="6"]){grid-template-columns:repeat(2,50%);column-gap:0}
+#orders:is([data-lines="4"],[data-lines="5"],[data-lines="6"]) .tickets{gap:.24vw}
+#orders:is([data-lines="4"],[data-lines="5"],[data-lines="6"]) .order{font-size:1.1vw;gap:0;padding:.25em .1em .5em}
+#orders:is([data-lines="4"],[data-lines="5"],[data-lines="6"]) .order img{width:1.94vw;height:2.2vw}
+#orders .order span{font-size:1em}
+#play:not(.out) #rows{top:36%}
+#play:not(.out) #rows button{min-height:44px;height:5vh}
+.shop .ticks{flex:1;gap:.14em}
+.shop .ticks i{flex:1;max-width:.9em}
+.shop .grade{white-space:nowrap}
+#cart:has(.slot:nth-child(15)){display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(2,1fr);gap:4px;padding:4px;height:max(100%,106px);align-self:flex-end}
+#cart:has(.slot:nth-child(15)) .slot{min-height:44px}
+#cart:has(.slot:nth-child(15)) .slot svg{height:60%}

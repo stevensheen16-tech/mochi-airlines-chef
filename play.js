@@ -426,8 +426,11 @@ levels.forEach((l,index)=>{
  // Keep the original time budget. Fill missing seats using this flight's recipes.
  l.originalCount=l.waves.flat().length;
  const work=l.waves.flat(2).reduce((t,i)=>t+(i===5?2.2:i===1?.7:1),0);
- const seats=index<30?4:6;
+ // Spread the larger groups through the flight, adding them gradually.
+ const rows=l.waves.length;
+ const full=index<30?0:index>=40?rows:Math.ceil((index-29)*(rows-1)/10);
  l.waves.forEach((wave,row)=>{
+  const seats=Math.floor((row+1)*full/rows)>Math.floor(row*full/rows)?6:4;
   const originals=wave.slice();
   while(wave.length<seats){
    const template=originals[(row+wave.length)%originals.length];
@@ -445,7 +448,7 @@ levels.forEach((l,index)=>{
 const featured=[1,2,5,6,7,5,8,9,11,10,5,7,11,8,10,9,10,7,5,11,6,2,3,9,8,10,4,7,1,5,11,11,8,5,6,8,11,2,7,5,8,11,0,3,1,10,4,8,11,5,9,7,6,10,8,11,5,11,7,10];
 const cook=[2,0,3,4,4,0,4,3,4,3,4,4],key='mochi-starlight-2';
 const hot=i=>[3,4,6,8,10,11].includes(i);
-const groupDiscount=[0,8,15,21,27,32,36,39,42];
+const groupDiscount=[0,8,15,21,27,32,36,39,42,44,46,48];
 const stationNames=['橙汁机','草莓蛋糕柜','咖啡机','可颂烤箱','煎蛋锅','煎蛋可颂砧板','薯条炸锅','芭菲机','小笼包蒸笼','抹茶机','松饼机','拉面锅'];
 const categories=[
  {title:'通用设备',ids:[0,1,2,3]},
@@ -455,9 +458,9 @@ const categories=[
  {title:'客舱服务',ids:[16,17,18,19]}
 ];
 let shopPage=0;
-const batch=(i,n=saved.up[4+i])=>cook[i]?2+Math.floor(n/3):1;
-const capacity=(n=saved.up[2])=>6+n;
-const speed=(n=saved.up[16])=>1.45+.16*n;
+const batch=(i,n=saved.up[4+i])=>cook[i]?Math.min(5,2+Math.floor(n/3)):1;
+const capacity=(n=saved.up[2])=>Math.min(17,6+n);
+const speed=(n=saved.up[16])=>Math.min(3.21,1.45+.16*n);
 const upgrades=[
  {name:'全部热食设备',art:'m3',cost:[80,130,170,220,270,330,400,480],benefit:n=>'用时减少 '+groupDiscount[n]+'%'},
  {name:'饮料和芭菲机',art:'m2',cost:[70,110,150,190,230,290,340,400],benefit:n=>'用时减少 '+groupDiscount[n]+'%'},
@@ -473,6 +476,15 @@ const upgrades=[
  {name:'猫爪收银机',symbol:'gold',cost:[100,165,245,335,450,570,720,900],benefit:n=>'每单收入 '+(10+n)+' 金币'}
 ];
 
+// Continue each price curve from its last increment, rounded to five coins.
+// The cost length also bounds saved ranks, shop purchases and debug upgrades.
+for(const u of upgrades){
+ let step=u.cost.at(-1)-u.cost.at(-2);
+ while(u.cost.length<11){
+  step=Math.ceil(step*1.12/5)*5;
+  u.cost.push(u.cost.at(-1)+step)
+ }
+}
 const factors=[.8,1,1.2,1.5];
 function readSave(data){
  const prior=data||{};
@@ -488,7 +500,7 @@ function readSave(data){
 }
 let saved=readSave(),game=null,toastTimer;
 try{saved=readSave(JSON.parse(localStorage.getItem(key)))}catch{}
-const seconds=(i,n=saved.up[4+i])=>Number((cook[i]*(1-groupDiscount[saved.up[hot(i)?0:1]]/100)*(1-n/26)).toFixed(2));
+const seconds=(i,n=saved.up[4+i])=>cook[i]?Math.max(1,Number((cook[i]*(1-groupDiscount[saved.up[hot(i)?0:1]]/100)*(1-n/26)).toFixed(2))):0;
 const gratuity=i=>cook[i]?0:saved.up[4+i]*2;
 const heatLimit=()=>14+3*saved.up[3];
 const fare=()=>10+saved.up[19];
@@ -585,7 +597,7 @@ function restore(){
  saved=next;save();sound();home()
 }
 function help(){
- modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 4 份，单机升到 4 级、7 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>乘客按时入座。点排号查看订单或移动餐车。上下拖车，横划选猫，松手送给高亮的乘客。也可以直接点猫咪连送。</li><li>吃完需 8 秒，点空盘收取，每盘占一格、奖励 3 金币，回厨房自动卸盘。全送齐并收齐盘子才有三星。最后一排点餐结束后可在暂停里提前结算。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary'),game?'pause':'home')
+ modal('糯米的飞行手册','<ol><li>点机器开工，做好后每点一次装一份。每次能做 2 到 5 份，单机升到 4、7、10 级各多一份。</li><li>热食做好后 '+heatLimit()+' 秒内取第一份，剩下的自动保温。焦了就点机器清理。蛋糕直接拿，煎蛋和可颂装车后点砧板合成。</li><li>订单打勾表示已备好。餐车能装 '+capacity()+' 份，厨房里点餐格可以移出食物。</li><li>乘客按时入座。厨房里点排号优先配餐，客舱里点排号移动餐车。上下拖车，横划选猫，松手送给高亮的乘客。也可以直接点猫咪连送。</li><li>吃完需 8 秒，点空盘收取，每盘占一格、奖励 3 金币，回厨房自动卸盘。全送齐并收齐盘子才有三星。最后一排点餐结束后可在暂停里提前结算。</li><li>绿条是耐心。每 5 关提高一档难度，每单赚 '+fare()+' 金币，每颗新星再奖 15。</li></ol>'+(game?'':btn('transfer','迁移存档')+' ')+btn(game?'pause':'home','知道啦','primary'),game?'pause':'home')
 }
 function shop(page=shopPage){
  shopPage=page;
@@ -597,7 +609,7 @@ function shop(page=shopPage){
   return '<div class="product">'+picture+'<div><strong>'+u.name+'</strong><div class="grade">Lv.'+(n+1)+' '+progress+'</div><small>'+(n===0&&(i<2||i>=4&&i<16&&!cook[i-4])?(i<2?'标准速度':'暂无小费'):u.benefit(n))+'</small></div>'+
    (full?'<div class="max">已满级</div>':'<button aria-label="升级'+u.name+'，'+price+' 金币" class="buy" data-do="buy'+i+'" '+(price>saved.coins?'disabled':'')+'><span>升级后'+u.benefit(n+1)+'</span><b>'+icon('gold')+price+'</b></button>')+'</div>'
  }).join('');
- const hint=['每位乘客 +'+fare()+'　·　每颗新星 +15','单机升到 4 级和 7 级，每次各多出一份。','单机升到 4 级和 7 级，每次各多出一份。','蛋糕柜和砧板升级后，每份多赚小费。','电动轮在点猫咪自动送餐时生效。'][page];
+ const hint=['每位乘客 +'+fare()+'　·　每颗新星 +15','单机升到 4、7 和 10 级，每次各多出一份。','单机升到 4、7 和 10 级，每次各多出一份。','蛋糕柜和砧板升级后，每份多赚小费。','电动轮在点猫咪自动送餐时生效。'][page];
  modal('升级商店 <span class="purse">'+icon('gold')+saved.coins+'</span>','<nav class="chapters equipment">'+tabs+'</nav><div class="products">'+items+'</div><div class="shopNote"><span>'+hint+'</span>'+'</div>',game?.over?'results':'home','wide shop');
 }
 function buy(i){
@@ -622,6 +634,11 @@ function begin(index){
  saved.current=index;save();
  const base=levels[index];
  const level={...base,patience:(base.patience+saved.up[17])/saved.factor,interval:base.interval/saved.factor,duration:base.duration+base.waves.length*saved.up[18]};
+ // Large rows get four more seconds before the next boarding.
+ level.arrivals=[0];
+ for(const wave of level.waves.slice(0,-1)){
+  level.arrivals.push(level.arrivals.at(-1)+level.interval+(wave.length===6?4/saved.factor:0))
+ }
  game={index,level,total:level.waves.flat().length,elapsed:0,started:false,paused:false,over:false,out:false,wave:0,people:[],collected:0,orderRow:1,served:0,tips:0,selected:-1,cart:Array(capacity()).fill(null),machines:cook.map(()=>({state:'idle',end:0,left:0})),jobs:[],depth:0,manual:false,holdUntil:0,col:null,last:performance.now()};
  $('#home').hidden=$('#layer').hidden=true;$('#play').hidden=false;$('#toast').className='';
  $('#kitchen').className=level.stations.length>4?'full':'';
@@ -630,11 +647,11 @@ function begin(index){
  layoutCabin();loadWave();render();flightAudio.show('tray');cue('takeoff')
 }
 function loadWave(){
- const g=game,row=g.wave+1,letters=g.index<30?'ACDF':'ABCDEF';
- const arrived=g.wave*g.level.interval;
+ const g=game,row=g.wave+1,letters=g.level.waves[g.wave].length===4?'ACDF':'ABCDEF';
+ const arrived=g.level.arrivals[g.wave];
  g.level.waves[g.wave].forEach((order,i)=>{
   const id=g.people.length,col='ABCDEF'.indexOf(letters[i]);
-  const patience=g.level.patience+i*.6/saved.factor;
+  const patience=g.level.patience+((letters.length===6?6:0)+i*.6)/saved.factor;
   const p={id,row,col,seat:row+letters[i],cat:1+(g.index*5+id)%(catNames.length-1),
    want:order.slice(),tip:order.reduce((v,i)=>v+gratuity(i),0),
    end:arrived+patience,patience,status:'wait'};
@@ -702,16 +719,28 @@ function render(){
  if(!g.people.some(p=>p.row===g.orderRow&&p.status==='wait')){
   g.orderRow=g.people.find(p=>p.status==='wait')?.row??g.orderRow
  }
- const shown=g.people.filter(p=>p.row===g.orderRow&&p.status==='wait');
- $('#orders').innerHTML=shown.map(p=>bubble(p)).join('');
- shown.forEach((p,i)=>{
-  const icons=$('#orders').children[i].querySelectorAll('em');
-  p.want.forEach((item,k)=>{
-   const got=available[item]>0;if(got)available[item]--;
-   icons[k].classList.toggle('has',got);
-   icons[k].firstChild.classList.toggle('packed',got)
+ const waiting=g.people.filter(p=>p.status==='wait');
+ const rows=[...new Set(waiting.map(p=>p.row))];
+ const orders=$('#orders');
+ orders.dataset.lines=rows.length;
+ orders.innerHTML=rows.map(row=>{
+  const group=waiting.filter(p=>p.row===row);
+  return '<div class="tickets" data-row="'+row+'">'+group.map(bubble).join('')+'</div>'
+ }).join('');
+ // A packed portion only counts once, even when two rows request the same item.
+ for(const row of rows.sort((a,b)=>Number(b===g.orderRow)-Number(a===g.orderRow))){
+  const strip=orders.querySelector('[data-row="'+row+'"]');
+  strip.classList.toggle('priority',row===g.orderRow);
+  strip.classList.toggle('arriving',row===g.wave+1&&g.elapsed<g.highlightUntil);
+  waiting.filter(p=>p.row===row).forEach((p,i)=>{
+   const icons=strip.children[i].querySelectorAll('em');
+   p.want.forEach((item,k)=>{
+    const got=available[item]>0;if(got)available[item]--;
+    icons[k].classList.toggle('has',got);
+    icons[k].firstChild.classList.toggle('packed',got)
+   })
   })
- });
+ }
  for(const p of g.people){
   const el=p.button,key=p.status+':'+p.want.join(',');
   if(p.lastOrder!==key){
@@ -733,7 +762,7 @@ function tip(){
  else if(ready.length)text='第 '+[...new Set(ready.map(p=>p.row))].join('、')+' 排可收盘 · 留空格，每盘 +3，回厨房自动卸盘';
  else if(g.people.some(p=>p.status==='eating')&&!g.people.some(p=>p.status==='wait'))text='用餐 8 秒后可收盘，回厨房自动卸盘';
  else if(g.started&&!g.people.some(p=>p.status==='wait'))text='下一排乘客即将入座';
- else if(!g.started)text=(g.index>=30?'点左侧排号切换订单 · 每排 6 位，注意下一排入座':g.level.tip)||['先点橙汁机和烤箱。橙汁做好后连点两次，装两杯','咖啡机和烤箱可以一起开，蓝条走满后点一下取餐','可颂和煎蛋装车后，点砧板合成煎蛋可颂','薯条也会焦，别忘了看橙色倒计时','草莓芭菲不会融化，可以先做。留意三件套餐','返航有四批订单，先开烤箱和煎锅'][g.index];
+ else if(!g.started)text=(g.index>=30?'新排会按时入座 · 点左侧排号优先配餐':g.level.tip)||['先点橙汁机和烤箱。橙汁做好后连点两次，装两杯','咖啡机和烤箱可以一起开，蓝条走满后点一下取餐','可颂和煎蛋装车后，点砧板合成煎蛋可颂','薯条也会焦，别忘了看橙色倒计时','草莓芭菲不会融化，可以先做。留意三件套餐','返航有四批订单，先开烤箱和煎锅'][g.index];
  else if(g.level.stations.includes(5)&&g.cart.includes(3)&&g.cart.includes(4)&&g.people.some(p=>p.want.includes(5)))text='点右下角砧板，合成煎蛋可颂';
  else if(g.index===0&&g.wave===0&&g.machines[0].left>0)text='再点橙汁机取餐，每点一下装一杯';
  else if(g.cart.every(i=>i!==null))text='餐车满啦！去送餐，或点餐车里的食物移出';
@@ -804,36 +833,65 @@ function make(i){
  if(m.state==='idle'&&cook[i]){m.state='work';m.duration=seconds(i);m.end=g.elapsed+m.duration;m.queued=false;m.warned=false;cue(hot(i)?'cook':'drink');refreshMachines();tip();return}
  $('#toast').className='';g.cart[space]=i;if(cook[i]&&--m.left===0)m.state='idle';cue('pack');render()
 }
-// One camera transform moves seats, labels and dishes. A pitch is one third
-// of the cabin viewport. At the kitchen entrance we can already see row 1.
+// The vanishing point is at (50%,20%). All distances are seat pitches.
 function seatPos(id){return game.people[id].row}
+function camera(depth){return depth<1 ? .72+.28*depth : depth}
+function project(row,depth=game.depth){
+ const distance=row-camera(depth);
+ // Ease a passing row below the frame only after selection has moved on.
+ const z=distance>=0?distance:Math.max(-.45,distance*.15+Math.min(0,distance+.5)*1.6);
+ const scale=1/(1+.76*z);
+ return {scale,y:20+61*scale,distance}
+}
 function layoutCabin(){
  const g=game;
- $('#cabin').innerHTML='<div id="deck"><div class="galleyEnd"><span>↑ 上下推车 · 横划选座</span><span>点猫送餐 · 空盘 +3</span></div></div>';
+ $('#cabin').innerHTML='<div id="deck"></div>';
  g.rows=[null];
- for(let row=1;row<=Math.max(8,g.level.waves.length);row++){
+ for(let row=1;row<=g.level.waves.length;row++){
   const el=document.createElement('div');
   el.className='seatRow';
-  el.style.top=(1-row)*100+'%';
-  el.innerHTML='<div class="chair"></div>'.repeat(6);
+  el.style.zIndex=100-row;
+  el.innerHTML=Array.from('ABCDEF',(_,i)=>'<div class="chair" data-col="'+i+'"></div>').join('');
   $('#deck').append(el);
   g.rows.push(el)
  }
 }
-function pitch(){return $('#cabin').getBoundingClientRect().height/3}
-function camera(depth){return Math.max(1,depth)}
+function pitch(){return $('#cabin').getBoundingClientRect().height*.18}
+function nearestRow(y){
+ const rect=$('#cabin').getBoundingClientRect();
+ const local=(y-rect.top)*100/rect.height;
+ let best=1,delta=Infinity;
+ for(let i=1;i<game.rows.length;i++){
+  const pos=project(i),d=Math.abs(local-(pos.y-11*pos.scale));
+  if(d<delta){best=i;delta=d}
+ }
+ return best
+}
 function rowTarget(depth,col=null,slot=game.selected){
  const g=game,row=Math.max(1,Math.round(depth));
- const group=g.people.filter(p=>p.row===row);
+ const group=g.people.filter(p=>p.row===row)
+  .sort((a,b)=>Math.abs(a.col-2.5)-Math.abs(b.col-2.5)||a.col-b.col);
  if(col!==null)return group.find(p=>p.col===col);
  const waiting=group.filter(p=>p.status==='wait');
  const match=p=>slot>=0?p.want.includes(g.cart[slot]):p.want.some(f=>g.cart.includes(f));
  return waiting.find(match)||group.find(p=>p.status==='plate')||waiting[0]
 }
 function positionCart(){
- const g=game,cam=camera(g.depth),row=Math.round(g.depth);
- $('#deck').style.transform='translate3d(0,'+((cam-1)*100)+'%,0)';
- $('#trolley').style.top=(50+(cam-g.depth)*100/3)+'%';
+ const g=game,row=Math.round(g.depth);
+ if(g.lastDepth!==g.depth){
+  g.lastDepth=g.depth;
+  for(let i=1;i<g.rows.length;i++){
+   const el=g.rows[i],{scale,y,distance}=project(i);
+   el.hidden=distance<=-.8;
+   if(el.hidden)continue;
+   el.style.transform='translate3d(0,'+((y-81)*4)+'%,0) scale('+scale+')';
+   el.style.opacity=distance<0?Math.min(1,(.8+distance)/.3):.72+.28*scale;
+   el.classList.toggle('distant',distance>2.45);
+   el.classList.toggle('behind',distance<-.5)
+  }
+  $('#trolley').style.top=(71.5+Math.max(0,1-g.depth))+'%';
+  $('#play').style.setProperty('--advance',1+.025*g.depth)
+ }
  if(g.visibleRow!==row){
   g.rows[g.visibleRow]?.classList.remove('focused');
   g.rows[row]?.classList.add('focused');g.visibleRow=row;markRow()
@@ -936,7 +994,9 @@ function slideTo(e,contact){
   g.col=null;
   g.depth=Math.max(0,Math.min(g.rows.length-1,contact.start+(contact.y-e.clientY)/pitch()))
  }else{
-  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pax');
+  const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.chair');
+  const hit=cell?.querySelector('.pax');
+  if(cell&&!hit){g.direct=null;g.col=-1;positionCart();return}
   if(hit){
    g.direct=g.people[Number(hit.dataset.do.slice(4))];
    positionCart();return
@@ -945,7 +1005,7 @@ function slideTo(e,contact){
   g.col=Array.from(chairs).findIndex(el=>{
    const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right
   });
-  if(g.col<0)g.col=null
+  if(g.col<0)g.col=-1
  }
  g.direct=null;
  positionCart()
@@ -956,9 +1016,10 @@ function passMeal(p,item){
  const x=start.left+start.width*.5,y=start.top+.21*start.height;
  const dx=end.left+end.width*.5-x,dy=end.top+end.height*.63-y;
  const dish=new Image();dish.src='art/f'+item+'.webp';dish.className='handover';
- const origin=$('#deck').getBoundingClientRect();
- dish.style.left=(x-origin.left)+'px';dish.style.top=(y-origin.top)+'px';dish.style.width=start.width*.34+'px';
- $('#deck').append(dish);
+ const plane=game.rows[p.row],origin=plane.getBoundingClientRect();
+ const scale=project(p.row).scale;
+ dish.style.left=(x-origin.left)/scale+'px';dish.style.top=(y-origin.top)/scale+'px';dish.style.width=start.width*.34/scale+'px';
+ plane.append(dish);
  const flight=dish.animate([
   {transform:'translate(-50%,-50%) scale(.85)'},
   {transform:'translate(-50%,-50%) translate('+dx*.53+'px,'+(dy*.5-start.height*.29)+'px) scale(1.14)',offset:.52},
@@ -988,8 +1049,8 @@ function tick(){
  if(saved.calm)for(const p of g.people)p.end+=dt;
  if(g.elapsed>=g.level.duration)return finish();
  let redraw=false;
- while(g.wave+1<g.level.waves.length&&g.elapsed>=(g.wave+1)*g.level.interval){
-  g.wave++;loadWave();redraw=true;notify('第 '+(g.wave+1)+' 排乘客已入座');cue('batch')
+ while(g.wave+1<g.level.waves.length&&g.elapsed>=g.level.arrivals[g.wave+1]){
+  g.wave++;loadWave();redraw=true;g.highlightUntil=g.elapsed+3;notify('第 '+(g.wave+1)+' 排乘客已入座');cue('batch')
  }
  for(const p of g.people){
   if(p.status==='wait'&&g.elapsed>=p.end){p.status='miss';p.want=[];redraw=true;cue('miss')}
@@ -1010,6 +1071,9 @@ function tick(){
    else if(!m.warned&&m.end-g.elapsed<=5){m.warned=true;cue('warning')}
   }
  });
+ if(g.highlightUntil&&g.elapsed>=g.highlightUntil){
+  g.highlightUntil=0;$('#orders .arriving')?.classList.remove('arriving')
+ }
  if(redraw)render();else{updateClock();refreshMachines()}
 }
 setInterval(tick,50);
@@ -1047,6 +1111,7 @@ function act(cmd){
  }
  if(g.paused||g.over)return;
  if(cmd.startsWith('row')){
+  if(!g.rows[idx])return;
   if(g.out){if(!g.returning&&!g.manual)queue({row:idx,slot:-1})}
   else {g.orderRow=idx;render()}
   return
@@ -1081,6 +1146,7 @@ function nearestAt(selector,x,y,margin){
  let best=null,limit=margin;
  for(const el of all(selector)){
   if(el.matches('.pax')){
+   if(el.closest('.behind,[hidden]'))continue;
    const r=el.getBoundingClientRect(),view=$('#cabin').getBoundingClientRect();
    if(r.bottom<=view.top||r.top>=view.bottom)continue
   }
@@ -1111,8 +1177,7 @@ function passengerAt(e,slot){
  if(el)return el;
  const lane=$('#aisle');
  if(distance(lane,e.clientX,e.clientY)===0){
-  const rect=lane.getBoundingClientRect();
-  return rowTarget(camera(game.depth)+(rect.top+rect.height/2-e.clientY)/pitch(),null,slot)?.button
+  return rowTarget(nearestRow(e.clientY),null,slot)?.button
  }
  return nearestAt('#cabin .pax.wait',e.clientX,e.clientY,e.pointerType==='pen'?32:20)
 }
@@ -1189,7 +1254,7 @@ document.addEventListener('pointerup',e=>{
  const atSource=distance(t.button,e.clientX,e.clientY);
  if(t.cmd==='push'){
   if(recipient?.status==='wait'||recipient?.status==='plate')give(recipient.id,game.selected);
-  else if(!recipient)notify('这一侧没有乘客');
+  else if(!recipient)notify('这个座位没有乘客');
   else notify(recipient.status==='done'?'这位乘客已送齐':'这位乘客已结束点餐')
  }else if(t.canDrag&&moved>=t.slop&&atSource>0){
   const target=passengerAt(e,t.slot);
