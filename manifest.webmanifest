@@ -1,0 +1,31 @@
+{
+  "name": "糯米航空：星穹航线",
+  "short_name": "星穹航线",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#122462",
+  "background_color": "#122462",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "art/icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "scope": "./"
+}
